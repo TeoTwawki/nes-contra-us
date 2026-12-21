@@ -291,6 +291,28 @@ check_player_fire:
     lda PLAYER_HIDDEN,x        ; 0 - visible; #$01/#$ff = invisible (any non-zero)
     ora ELECTROCUTED_TIMER,x   ; counter for electrocution
     bne check_player_fire_exit ; exit if being electrocuted or player is hidden
+
+; HACK: pressing select cycles the current weapon (Regular, M, F, S, L, Regular, ...)
+; the rapid fire flag (bit 4) is preserved
+    lda CONTROLLER_STATE_DIFF,x ; buttons newly pressed this frame
+    and #$20                    ; keep select button bit
+    beq @check_water            ; select not newly pressed, continue as normal
+    lda P1_CURRENT_WEAPON,x     ; current weapon and rapid fire flag
+    tay                         ; remember the original value
+    and #$0f                    ; strip to weapon type
+    cmp #$04                    ; see if already on the last weapon (L)
+    bcs @wrap_weapon            ; branch if L (or higher), wrap back to regular
+    tya                         ; restore weapon and rapid fire flag
+    clc
+    adc #$01                    ; advance to next weapon type
+    bne @store_weapon           ; always branch
+@wrap_weapon:
+    tya                         ; restore weapon and rapid fire flag
+    and #$f0                    ; weapon type = regular, keep rapid fire flag
+@store_weapon:
+    sta P1_CURRENT_WEAPON,x     ; set the new weapon
+
+@check_water:
     lda PLAYER_WATER_STATE,x   ; see if player in water
     beq @player_shoot_test
     lda PLAYER_AIM_DIR,x       ; can't shoot downward if in water
