@@ -5152,7 +5152,8 @@ init_player_dec_num_lives:
     sta PLAYER_STATE,x         ; set player state to #$00 (falling into level)
     lda P1_NUM_LIVES,x         ; load player number of lives
     beq @set_game_over         ; branch if no more lives
-    dec P1_NUM_LIVES,x         ; decrement player number of lives
+    nop                        ; HACK: infinite lives (was: dec P1_NUM_LIVES,x)
+    nop
     rts
 
 @set_game_over:
